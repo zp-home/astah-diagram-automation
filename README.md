@@ -1,52 +1,58 @@
 ﻿# Astah Diagram Automation Skill
 
-用于让 Codex 通过 Java + Astah API 自动创建、更新、检查 `.asta` UML 图。
-
-## 能做什么
-
-- 自动生成/更新 Astah 类图、顺序图、SoftBlock/组件图、健壮性图
-- 用 `DumpAstah`、验证脚本检查 `.asta` 项目结构
-- 避免直接编辑 `.asta` 二进制/序列化文件导致工程损坏
+让 Codex 用 Java + Astah API 创建、更新、检查 `.asta` UML 图。
 
 ## 安装
 
-把本目录复制到 Codex skills 目录：
-
 ```powershell
-Copy-Item -Recurse .\astah-diagram-automation "$env:USERPROFILE\.codex\skills\"
+git clone https://github.com/zp-home/astah-diagram-automation.git "$env:USERPROFILE\.codex\skills\astah-diagram-automation"
+cd "$env:USERPROFILE\.codex\skills\astah-diagram-automation"
 ```
 
-## 使用前提
+## 准备
 
-- 已安装 Java/JDK
-- 已安装 Astah，并能找到：
-  - `astah-api.jar`
-  - `astah-pro.jar`
-- 项目侧有实际绘图工具源码，例如 `asta_tools/*.java`
+需要 JDK 和 Astah 的两个 jar：`astah-api.jar`、`astah-pro.jar`。
 
-默认 jar 路径：
+任选一种配置方式：
+
+```powershell
+$env:ASTAH_API_JAR="D:\Astah\astah-api.jar"
+$env:ASTAH_PRO_JAR="D:\Astah\astah-pro.jar"
+```
+
+或放到：
 
 ```text
-E:\Program\astah-api.jar
-E:\Program\astah-pro.jar
+lib/astah-api.jar
+lib/astah-pro.jar
 ```
 
-## 示例
+检查环境：
 
 ```powershell
-.\scripts\run-astah-tool.ps1 -Tool DumpAstah -Project ".\project.asta"
+powershell -ExecutionPolicy Bypass -File .\scripts\check-astah-env.ps1
 ```
 
-如果 jar 路径不同：
+## 使用
+
+内置 `DumpAstah` 可先验证 `.asta` 能被读取：
 
 ```powershell
-.\scripts\run-astah-tool.ps1 -Tool DumpAstah -Project ".\project.asta" `
-  -AstahApiJar "D:\Astah\astah-api.jar" `
-  -AstahProJar "D:\Astah\astah-pro.jar"
+powershell -ExecutionPolicy Bypass -File .\scripts\run-astah-tool.ps1 -Tool DumpAstah -Project ".\project.asta"
 ```
 
-## 文件
+项目自己的绘图工具放到 `asta_tools/*.java` 后运行：
 
-- `SKILL.md`：Codex skill 主说明
-- `references/local-method.md`：本地 Astah 绘图方法
-- `scripts/run-astah-tool.ps1`：编译并运行 Java 工具的包装脚本
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run-astah-tool.ps1 -Tool YourTool -Project ".\project.asta" -ToolsDir ".\asta_tools"
+```
+
+## 内容
+
+- `SKILL.md`：Codex 使用流程
+- `assets/asta_tools/DumpAstah.java`：最小可用读取工具
+- `scripts/check-astah-env.ps1`：环境检查
+- `scripts/run-astah-tool.ps1`：编译并运行 Java 工具
+- `references/`：本地方法、工具接口、踩坑点
+
+不提交 Astah 授权 jar、私有 `.asta` 文件和业务专用绘图工具；这些按团队权限另行提供。

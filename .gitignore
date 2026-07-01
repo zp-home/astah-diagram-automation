@@ -1,0 +1,5 @@
+﻿lib/*.jar
+*.asta
+*.bak
+*.class
+*_backup_*.asta

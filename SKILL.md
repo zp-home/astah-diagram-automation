@@ -1,22 +1,22 @@
 ---
 name: astah-diagram-automation
-description: Create, update, inspect, and verify Astah `.asta` UML diagrams using local Java programs and the Astah Java API. Use when Codex needs to automate Astah/Asta diagram drawing, generate class diagrams, component or SoftBlock diagrams, sequence diagrams, robustness diagrams, PlantUML-to-Astah style conversions, or safely modify `.asta` project files instead of editing Astah binary or EntityStore data directly.
+description: Create, update, inspect, and verify Astah `.asta` UML diagrams using Java tools and the Astah Java API. Use when Codex needs to automate Astah/Asta diagram drawing, generate class diagrams, component or SoftBlock diagrams, sequence diagrams, robustness diagrams, PlantUML-to-Astah style conversions, package a shareable Astah automation workflow, or safely modify `.asta` project files instead of editing binary or EntityStore data directly.
 ---
 
 # Astah Diagram Automation
 
 ## Core Method
 
-Use Java programs with Astah's Java API to open a `.asta` project, start a transaction, create or delete model elements and diagram presentations, save the project, and run verifier programs. Do not edit `.asta` files as XML, JSON, or text; local files are Astah binary or serialized project data.
+Use Java programs with the Astah Java API to open a `.asta` project, start a transaction, create or delete model elements and diagram presentations, save the project, and run verifier programs. Do not edit `.asta` files as XML, JSON, or text; treat them as Astah project data.
 
-Local pattern found in this workspace:
+Use this skill as a portable workflow. Paths must be discovered or configured in this order:
 
-- Java sources live in `asta_tools/`.
-- Astah API jars are expected at `E:\Program\astah-api.jar` and `E:\Program\astah-pro.jar`.
-- Compile with `javac -encoding UTF-8 -cp "E:\Program\astah-api.jar;E:\Program\astah-pro.jar" ToolName.java`.
-- Run with `java -cp "E:\Program\astah-api.jar;E:\Program\astah-pro.jar;asta_tools" ToolName project.asta`.
+1. Explicit script parameters: `-AstahApiJar`, `-AstahProJar`, `-ToolsDir`.
+2. Environment variables: `ASTAH_API_JAR`, `ASTAH_PRO_JAR`.
+3. Local files under this skill: `lib/astah-api.jar`, `lib/astah-pro.jar`.
+4. Legacy local fallback: `E:\Program\astah-api.jar`, `E:\Program\astah-pro.jar`.
 
-Use `references/local-method.md` when implementing or explaining the local method in detail.
+Run `scripts/check-astah-env.ps1` before the first tool run in a new environment.
 
 ## Workflow
 
@@ -25,8 +25,9 @@ Use `references/local-method.md` when implementing or explaining the local metho
    - Find reusable tools with `rg -n "Usage:|createClassDiagram|createSequenceDiagram|accessor.open|accessor.save" asta_tools -g "*.java"`.
 
 2. Inspect before modifying:
-   - Use `DumpAstah <project.asta>` to print packages, diagrams, classes, and presentation counts.
-   - Use verifier tools such as `VerifyUpdatedSequences` or `VerifySequenceBoundaries` after sequence changes.
+   - Use `DumpAstah <project.asta>` to print diagrams, classes, and presentation counts.
+   - Use `DumpDiagram` for layout and presentation details when available.
+   - Read `references/tool-interface.md` when choosing or documenting project-side Java tools.
 
 3. Back up before write operations:
    - Prefer tools that already call a `backup(Path file)` method.
@@ -42,18 +43,39 @@ Use `references/local-method.md` when implementing or explaining the local metho
 
 5. Verify:
    - Re-run `DumpAstah`.
-   - Run any domain-specific verifier.
+   - Run domain-specific `Verify*` tools when available.
+   - Read `references/pitfalls.md` before debugging broken output or porting to a new machine.
    - Open the `.asta` in Astah if visual inspection is required.
 
-## Common Operations
+## Commands
 
-Use the helper script when available:
+Check a colleague's environment:
 
 ```powershell
-.\skills\astah-diagram-automation\scripts\run-astah-tool.ps1 `
-  -Tool DumpAstah `
-  -Project ".\project.asta"
+powershell -ExecutionPolicy Bypass -File .\scripts\check-astah-env.ps1
 ```
+
+Run a tool with auto-discovered jars and tools:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run-astah-tool.ps1 -Tool DumpAstah -Project ".\project.asta"
+```
+
+Run a project-specific tool:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run-astah-tool.ps1 -Tool YourTool -Project ".\project.asta" -ToolsDir ".\asta_tools"
+```
+
+Run with explicit jar paths:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run-astah-tool.ps1 -Tool DumpAstah -Project ".\project.asta" `
+  -AstahApiJar "D:\Astah\astah-api.jar" `
+  -AstahProJar "D:\Astah\astah-pro.jar"
+```
+
+## API Patterns
 
 Create or update a class diagram:
 
@@ -73,27 +95,22 @@ Create or update a sequence diagram:
 Create component or SoftBlock diagrams:
 
 - Prefer public Astah API where it works.
-- In this local workspace, `CreateNavigationMdDiagrams.java` uses Astah internal command reflection to create true component diagrams because public API coverage is limited for that Astah version. Read that file before modifying component diagram behavior.
+- If public API coverage is insufficient for the installed Astah version, inspect local `Create*` or `Inspect*` tools before using reflection or internal commands.
 
-## Existing Local Tool Roles
+## Bundled References
 
-- `DumpAstah.java`: read-only package, diagram, and class inventory.
-- `DumpDiagram.java`: inspect diagram presentations and layout.
-- `CreateDishAnalysisDiagram.java`: creates a class diagram for analysis classes.
-- `CreateDishSequenceAndRobustness.java`: creates sequence and robustness diagrams.
-- `CreateNavigationMdDiagrams.java`: creates navigation MD package tree, SoftBlock or component-like diagrams, sequences, and comments.
-- `UpdateClassDiagramsOnly.java`: safely backs up then updates class diagrams only.
-- `UpdateSequenceDiagramsOnly.java`: safely backs up then updates sequence diagrams only.
-- `VerifyUpdatedSequences.java`: validates generated sequence diagrams.
-- `Inspect*.java` and `Test*.java`: exploratory API probes; use as references, not production tools.
+- `references/local-method.md`: detailed Java/Astah workflow and code templates.
+- `references/tool-interface.md`: expected Java tool roles, CLI contract, writer and reader contracts.
+- `references/pitfalls.md`: common failure modes and safety rules.
 
-## Sharing
+## Sharing Rules
 
-To share this skill with a colleague:
+To share this skill with a colleague, share the repository or the whole `astah-diagram-automation` folder. Do not include licensed Astah jars, private `.asta` files, or project-specific Java tools unless your team is allowed to share them.
 
-1. Send the whole `skills/astah-diagram-automation` folder or its ZIP file.
-2. Ask them to place it under their Codex skills directory, usually `%USERPROFILE%\.codex\skills\astah-diagram-automation`.
-3. Also share or recreate the project-side `asta_tools/` Java sources they need.
-4. Confirm their Astah jars exist, then update script arguments if their jar paths differ.
+For a complete runnable handoff, provide:
 
-For a portable ZIP, package only the skill folder. Do not include private `.asta` project files unless they are meant to be shared.
+- This skill folder.
+- Their own Astah installation or approved `astah-api.jar` and `astah-pro.jar`.
+- Project-side `asta_tools/*.java` for specific generated diagrams. The bundled `assets/asta_tools/DumpAstah.java` is enough for a first read-only smoke test.
+- The target `.asta` project only when it is allowed to be shared.
+
