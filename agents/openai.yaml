@@ -1,0 +1,4 @@
+interface:
+  display_name: "Astah Diagram Automation"
+  short_description: "Automate Astah .asta diagram creation with Java API."
+  default_prompt: "Use $astah-diagram-automation to create or update Astah diagrams in a .asta project."
